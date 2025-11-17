@@ -1,0 +1,376 @@
+voici tout les fihier dans le dosier db  : db/models/bon_entrer_variantes_emballees : const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  return sequelize.define('bon_entrer_variantes_emballees', {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    bon_entrer_id: { 
+      type: DataTypes.INTEGER, 
+      allowNull: false,
+      references: { model: 'bon_entrer', key: 'id' }
+    },
+    variante_emballee_id: { 
+      type: DataTypes.INTEGER, 
+      allowNull: false,
+      references: { model: 'variantes_emballees', key: 'id' }
+    },
+    quantite: { type: DataTypes.INTEGER, allowNull: false },
+    prix_achat: { type: DataTypes.DECIMAL(10,2), allowNull: false }
+  }, {
+    tableName: 'bon_entrer_variantes_emballees',
+    timestamps: false
+  });
+}; db/models/bon_entrer_variantes_vrac :const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  return sequelize.define('bon_entrer_variantes_vrac', {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    bon_entrer_id: { 
+      type: DataTypes.INTEGER, 
+      allowNull: false,
+      references: { model: 'bon_entrer', key: 'id' }
+    },
+    variante_vrac_id: { 
+      type: DataTypes.INTEGER, 
+      allowNull: false,
+      references: { model: 'variantes_vrac', key: 'id' }
+    },
+    quantite: { type: DataTypes.DECIMAL(10,2), allowNull: false },
+    prix_achat: { type: DataTypes.DECIMAL(10,2), allowNull: false }
+  }, {
+    tableName: 'bon_entrer_variantes_vrac',
+    timestamps: false
+  });
+};db/models/bon_entrer : const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  return sequelize.define('bon_entrer', {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    montant: { type: DataTypes.DECIMAL(10,2), defaultValue: 0.00 },
+    date_achat: { type: DataTypes.DATEONLY, defaultValue: DataTypes.NOW },
+    fournisseur_id: { type: DataTypes.INTEGER, allowNull: false }
+  }, {
+    tableName: 'bon_entrer',
+    timestamps: false
+  });
+}; db/models/fourniseur :const { DataTypes } = require('sequelize');
+const sequelize = require('../config');
+
+module.exports = (sequelize) => {
+  const Fournisseur = sequelize.define('Fournisseur', {
+    id: {
+      type: DataTypes.INTEGER,
+      autoIncrement: true,
+      primaryKey: true,
+    },
+    nom: {
+      type: DataTypes.STRING,
+      allowNull: false,
+    },
+    email: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
+    tel: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+  }, {
+    tableName: 'fournisseur',
+    timestamps: false,
+  });
+
+  return Fournisseur;
+}; db/models/initModels : function initModels(sequelize) {
+  const fournisseur = require('./fournisseur')(sequelize);
+  const bon_entrer = require('./bon_entrer')(sequelize);
+  const produits_emballes = require('./produits_emballes')(sequelize);
+  const produits_vrac = require('./produits_vrac')(sequelize);
+  const variantes_emballees = require('./variantes_emballees')(sequelize);
+  const variantes_vrac = require('./variantes_vrac')(sequelize);
+  const tickets = require('./tickets')(sequelize);
+  const ticket_variantes_emballees = require('./ticket_variantes_emballees')(sequelize);
+  const ticket_variantes_vrac = require('./ticket_variantes_vrac')(sequelize);
+  const bon_entrer_variantes_emballees = require('./bon_entrer_variantes_emballees')(sequelize);
+  const bon_entrer_variantes_vrac = require('./bon_entrer_variantes_vrac')(sequelize);
+
+  // Relations for Tickets
+  tickets.belongsToMany(variantes_vrac, {
+    through: ticket_variantes_vrac,
+    foreignKey: 'ticket_id'
+  });
+  variantes_vrac.belongsToMany(tickets, {
+    through: ticket_variantes_vrac,
+    foreignKey: 'variante_vrac_id'
+  });
+
+  tickets.belongsToMany(variantes_emballees, {
+    through: ticket_variantes_emballees,
+    foreignKey: 'ticket_id'
+  });
+  variantes_emballees.belongsToMany(tickets, {
+    through: ticket_variantes_emballees,
+    foreignKey: 'variante_emballee_id'
+  });
+
+  // Relations for Bons d'entrée
+  bon_entrer.belongsToMany(variantes_vrac, {
+    through: bon_entrer_variantes_vrac,
+    foreignKey: 'bon_entrer_id'
+  });
+  variantes_vrac.belongsToMany(bon_entrer, {
+    through: bon_entrer_variantes_vrac,
+    foreignKey: 'variante_vrac_id'
+  });
+
+  bon_entrer.belongsToMany(variantes_emballees, {
+    through: bon_entrer_variantes_emballees,
+    foreignKey: 'bon_entrer_id'
+  });
+  variantes_emballees.belongsToMany(bon_entrer, {
+    through: bon_entrer_variantes_emballees,
+    foreignKey: 'variante_emballee_id'
+  });
+
+  bon_entrer.belongsTo(fournisseur, { foreignKey: 'fournisseur_id' });
+  fournisseur.hasMany(bon_entrer, { foreignKey: 'fournisseur_id' });
+
+  variantes_emballees.belongsTo(produits_emballes, { foreignKey: 'produit_id' });
+  produits_emballes.hasMany(variantes_emballees, { foreignKey: 'produit_id' });
+
+  variantes_vrac.belongsTo(produits_vrac, { foreignKey: 'produit_id' });
+  produits_vrac.hasMany(variantes_vrac, { foreignKey: 'produit_id' });
+
+  return {
+    fournisseur,
+    bon_entrer,
+    produits_emballes,
+    produits_vrac,
+    variantes_emballees,
+    variantes_vrac,
+    tickets,
+    ticket_variantes_emballees,
+    ticket_variantes_vrac,
+    bon_entrer_variantes_emballees,
+    bon_entrer_variantes_vrac
+  };
+}
+
+module.exports = initModels;   db/models/produits_emballes : const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  return sequelize.define('produits_emballes', {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    nom: { type: DataTypes.STRING(100), allowNull: false }
+  }, {
+    tableName: 'produits_emballes',
+    timestamps: false
+  });
+}; db/models/produits_vrac : const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  return sequelize.define('produits_vrac', {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    nom: { type: DataTypes.STRING(100), allowNull: false }
+  }, {
+    tableName: 'produits_vrac',
+    timestamps: false
+  });
+}; db /models /ticket_variantes_emballees : const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  return sequelize.define('ticket_variantes_emballees', {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    ticket_id: { 
+      type: DataTypes.INTEGER, 
+      allowNull: false,
+      references: { model: 'tickets', key: 'id' }
+    },
+    variante_emballee_id: { 
+      type: DataTypes.INTEGER, 
+      allowNull: false,
+      references: { model: 'variantes_emballees', key: 'id' }
+    },
+    quantite: { type: DataTypes.INTEGER, allowNull: false },
+    prix_vente: { type: DataTypes.DECIMAL(10,2), allowNull: false }
+  }, {
+    tableName: 'ticket_variantes_emballees',
+    timestamps: false
+  });
+}; db/models/ticket_variantes_vrac : const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  return sequelize.define('ticket_variantes_vrac', {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    ticket_id: { 
+      type: DataTypes.INTEGER, 
+      allowNull: false,
+      references: { model: 'tickets', key: 'id' }
+    },
+    variante_vrac_id: { 
+      type: DataTypes.INTEGER, 
+      allowNull: false,
+      references: { model: 'variantes_vrac', key: 'id' }
+    },
+    quantite: { type: DataTypes.DECIMAL(10,2), allowNull: false },
+    prix_vente: { type: DataTypes.DECIMAL(10,2), allowNull: false }
+  }, {
+    tableName: 'ticket_variantes_vrac',
+    timestamps: false
+  });
+}; db/models/tickets : const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  return sequelize.define('tickets', {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    num: { type: DataTypes.INTEGER, allowNull: false, unique: true },
+    montant: { type: DataTypes.DECIMAL(10,2), defaultValue: 0.00 },
+    pret: { type: DataTypes.BOOLEAN, defaultValue: false },
+    date_ticket: { type: DataTypes.DATEONLY, defaultValue: DataTypes.NOW }
+  }, {
+    tableName: 'tickets',
+    timestamps: false
+  });
+};  db/models/variantes_emballees : const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  return sequelize.define('variantes_emballees', {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    produit_id: { type: DataTypes.INTEGER, allowNull: false },
+    gout: { type: DataTypes.STRING(50), allowNull: true },
+    code_barre: { type: DataTypes.STRING(50), allowNull: false, unique: true },
+    prix_vente: { type: DataTypes.DECIMAL(10,2), allowNull: false },
+    stock: { type: DataTypes.INTEGER, defaultValue: 0 },
+    date_expiration: { type: DataTypes.DATEONLY, allowNull: true },
+    prix_vente_gros: { type: DataTypes.DECIMAL(10,2), allowNull: true },
+    prix_achat: { type: DataTypes.DECIMAL(10,2), allowNull: true },
+    code_barre_palette: { type: DataTypes.STRING(50), allowNull: true },
+    nbre_pcs_palette: { type: DataTypes.INTEGER, allowNull: true }
+  }, {
+    tableName: 'variantes_emballees',
+    timestamps: false
+  });
+}; db/models/variantes_vrac : const { DataTypes } = require('sequelize');
+
+module.exports = (sequelize) => {
+  return sequelize.define('variantes_vrac', {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    produit_id: { type: DataTypes.INTEGER, allowNull: false },
+    type: { type: DataTypes.STRING(50), allowNull: true },
+    prix_vente: { type: DataTypes.DECIMAL(10,2), allowNull: false },
+    stock: { type: DataTypes.DECIMAL(10,2), defaultValue: 0.00 },
+    code_balance: { type: DataTypes.STRING(5), allowNull: true, unique: true },
+    prix_achat: { type: DataTypes.DECIMAL(10,2), allowNull: true },
+    prix_vente_gros: { type: DataTypes.DECIMAL(10,2), allowNull: true },
+    code_barre_sortie: { type: DataTypes.STRING(50), allowNull: true }
+  }, {
+    tableName: 'variantes_vrac',
+    timestamps: false
+  });
+};db/seeders/initialData : const sequelize = require('../config');
+const {
+  fournisseur,
+  produits_vrac,
+  produits_emballes,
+  variantes_vrac,
+  variantes_emballees,
+  tickets
+} = require('../models/initModels')(sequelize);
+
+async function seedDatabase() {
+  try {
+    // 1. Synchronize the models with the database
+    await sequelize.sync({ force: true }); // Warning: force: true drops existing tables
+
+    // 2. Insert suppliers
+    const fournisseurs = await fournisseur.bulkCreate([
+      { nom: "Primeur du Marché", email: "contact@primeur.fr", tel: "0123456789" },
+      { nom: "Grossiste Alimentaire", email: "contact@grossiste.com", tel: "0987654321" }
+    ]);
+
+    // 3. Insert base products
+    const [pommes, bananes] = await produits_vrac.bulkCreate([
+      { nom: "Pommes" },
+      { nom: "Bananes" }
+    ]);
+
+    const [cereales, biscuits] = await produits_emballes.bulkCreate([
+      { nom: "Céréales" },
+      { nom: "Biscuits" }
+    ]);
+
+    // 4. Add variants
+    await variantes_vrac.bulkCreate([
+      {
+        produit_id: pommes.id,
+        type: "Golden",
+        prix_vente: 2.99,
+        stock: 50.5,
+        code_balance: "P001",
+        prix_achat: 1.50
+      },
+      {
+        produit_id: bananes.id,
+        type: "Cavendish",
+        prix_vente: 1.99,
+        stock: 30.2,
+        code_balance: "B001",
+        prix_achat: 0.80
+      }
+    ]);
+
+    await variantes_emballees.bulkCreate([
+      {
+        produit_id: cereales.id,
+        gout: "Chocolat",
+        code_barre: "123456789012",
+        prix_vente: 3.49,
+        stock: 42,
+        prix_achat: 2.00
+      },
+      {
+        produit_id: biscuits.id,
+        gout: "Nature",
+        code_barre: "987654321098",
+        prix_vente: 2.29,
+        stock: 75,
+        prix_achat: 1.20
+      }
+    ]);
+
+    // 5. Insert a sample ticket
+    const ticket = await tickets.create({
+      num: 1001,
+      montant: 10.00
+    });
+
+    console.log("Database initialized with test data!");
+  } catch (error) {
+    console.error("Error during seeding:", error);
+  } finally {
+    await sequelize.close();
+  }
+}
+
+seedDatabase();   et db/config.js : const { Sequelize } = require('sequelize')
+const path = require('path')
+
+const sequelize = new Sequelize({
+  dialect: 'sqlite',
+  storage: path.join(process.cwd(), 'db', 'database.sqlite'),
+  logging: console.log, // Vous pouvez mettre false en production
+  define: {
+    timestamps: true, // Généralement utile d'avoir created_at/updated_at
+    underscored: true, // Pour utiliser le style snake_case
+    freezeTableName: true // Empêche le pluriel automatique
+  },
+  retry: {
+    max: 3 // Nombre de tentatives de reconnexion
+  }
+})
+
+// Test de la connexion
+sequelize.authenticate()
+  .then(() => console.log('Connexion à la base de données établie.'))
+  .catch(err => console.error('Impossible de se connecter à la base de données:', err))
+
+module.exports = sequelize
